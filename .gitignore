@@ -1,0 +1,2 @@
+# Each machine compiles its own shaders.
+*.qsb
