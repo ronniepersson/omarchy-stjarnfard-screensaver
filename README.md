@@ -2,7 +2,7 @@
 
 A pixel-art screensaver for [Omarchy](https://omarchy.org). You are on a spaceship that never
 arrives: out of faster-than-light, a look around, and on to the next place. "Stjärnfärd" is Swedish
-for a journey among the stars, and the text on the screen is in Swedish.
+for a journey among the stars.
 
 ![Saturn, the Milky Way, Cygnus X-1, a ringworld, a type IV civilization, an orbital ring, the Pillars of Creation, the Crab Nebula and a power plant around a black hole](preview.webp)
 
@@ -28,6 +28,17 @@ It needs an Omarchy with screensavers to pick from (**Appearance > Screensaver**
 install, and it uses no network.
 
 To remove it: `omarchy screensaver remove stjarnfard`
+
+## Language
+
+The text on the screen is in Swedish when the system is, and otherwise in English. To choose for
+yourself, put a file named `Language.qml` in `~/.config/omarchy/screensavers/stjarnfard/`, with `"sv"`
+or `"en"` in it. Updates leave it alone.
+
+```qml
+import QtQml
+QtObject { property string language: "sv" }
+```
 
 ## What is real and what is not
 
@@ -56,8 +67,10 @@ Three properties at the top of `Screensaver.qml` pick what you see:
 
 Then `omarchy agent look screensaver stjarnfard` shows it in a window and measures the CPU it uses.
 
-`universe.js` makes the places and the route, `hosts.js` holds the real systems, and each kind of thing
-has a shader of its own.
+Names are the Swedish ones here, whatever the language: `SOLEN` is the Sun.
+
+`universe.js` makes the places and the route, `hosts.js` holds the real systems, `en.js` turns the
+Swedish lines into English, and each kind of thing has a shader of its own.
 
 ## License
 

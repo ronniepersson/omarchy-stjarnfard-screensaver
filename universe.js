@@ -1014,7 +1014,7 @@ function inhabit(c, sys, r) {
 }
 
 // Letters as numbers for text.frag, three to each.
-const LETTERS = " ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ0123456789bcdefghijk.,:-+/()%~°>₂₃₄•a*⁰¹²³⁴⁵⁶⁷⁸⁹"
+const LETTERS = " ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ0123456789bcdefghijk.,:-+/()%~°>₂₃₄•a*⁰¹²³⁴⁵⁶⁷⁸⁹'"
 function spell(s) {
   const n = []
   for (let i = 0; i < 48; i += 3) {

@@ -1,2 +1,5 @@
 # Each machine compiles its own shaders.
 *.qsb
+
+# A language of one's own, see README.md.
+Language.qml

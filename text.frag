@@ -20,7 +20,7 @@ float at(ivec2 p) {
   if (i >= int(shown) || i >= int(count)) return 0.;
   int k = i / 3, three = int(letters[k % 4][k / 4] + .5);
   int c = (three >> ((i % 3) * 7)) & 127;
-  return texture(font, (vec2(c * 6 + p.x % 6, p.y) + .5) / vec2(468., 10.)).a;
+  return texture(font, (vec2(c * 6 + p.x % 6, p.y) + .5) / vec2(474., 10.)).a;
 }
 
 void main() {

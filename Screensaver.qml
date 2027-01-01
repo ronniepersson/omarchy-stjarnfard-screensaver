@@ -1,6 +1,7 @@
 import QtQuick
 import "universe.js" as Universe
 import "hosts.js" as Places
+import "en.js" as English
 
 // We are a ship that goes from star to star. Everything is drawn small, one
 // unit to a pixel, in the item `view`, and enlarged to whole pixels at the end,
@@ -18,6 +19,13 @@ Rectangle {
   property int seed: Math.floor(Math.random() * 2000000000)
   property string only: ""
   property real skip: 0
+
+  // "sv" or "en". It is the system's language unless there is a Language.qml
+  // beside this file that says otherwise (see README.md).
+  property string language: {
+    const own = Qt.createComponent("Language.qml"), pick = own.status === Component.Ready ? own.createObject(root).language : ""
+    return pick || (/^sv/.test(Qt.locale().uiLanguages[0]) ? "sv" : "en")
+  }
 
   readonly property real dpr: Screen.devicePixelRatio || 1
   readonly property real dot: Math.max(1, Math.round(height * dpr / 236)) / dpr
@@ -49,6 +57,7 @@ Rectangle {
   function enter(number, at) {
     const s = Universe.makeSystem((seed + number * 7919) % 2147483647, number, recent, only, { HOSTS: Places.HOSTS, STARS: Places.STARS }, past)
     sys = s
+    said = {}
     began = at
     near = -1
     recent = recent.concat([s.mark]).slice(-7)
@@ -266,6 +275,13 @@ Rectangle {
     }
   }
 
+  // A line in the language of the one who reads it. Each is worked out once.
+  property var said: ({})
+  function say(line) {
+    if (language === "sv" || !line) return line
+    return said[line] ?? (said[line] = English.line(line))
+  }
+
   // What is written on the glass: where we are, then nothing, so there is
   // something to look at.
   function label(t, cam, stop, inside) {
@@ -286,7 +302,7 @@ Rectangle {
     }
     let used = 0
     for (let i = 0; i < lines.count; i++) {
-      const line = lines.itemAt(i), words = text[i] || ""
+      const line = lines.itemAt(i), words = say(text[i] || "")
       line.say(words, Math.max(0, Math.min(since * 42 - used, left * 130 - used * .4)), t)
       used += words.length * .8
     }
