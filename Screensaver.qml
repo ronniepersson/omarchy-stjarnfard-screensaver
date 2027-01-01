@@ -1,7 +1,16 @@
 import QtQuick
 import "universe.js" as Universe
 import "hosts.js" as Places
-import "en.js" as English
+import "words/line.js" as Words
+import "words/ar.js" as Arabic
+import "words/de.js" as German
+import "words/en.js" as English
+import "words/es.js" as Spanish
+import "words/fr.js" as French
+import "words/hi.js" as Hindi
+import "words/ja.js" as Japanese
+import "words/pt.js" as Portuguese
+import "words/zh.js" as Chinese
 
 // We are a ship that goes from star to star. Everything is drawn small, one
 // unit to a pixel, in the item `view`, and enlarged to whole pixels at the end,
@@ -20,12 +29,22 @@ Rectangle {
   property string only: ""
   property real skip: 0
 
-  // "sv" or "en". It is the system's language unless there is a Language.qml
+  // "sv", or one of those in `tongues`. It is the first of the system's
+  // languages that we have, and else English, unless there is a Language.qml
   // beside this file that says otherwise (see README.md).
   property string language: {
     const own = Qt.createComponent("Language.qml"), pick = own.status === Component.Ready ? own.createObject(root).language : ""
-    return pick || (/^sv/.test(Qt.locale().uiLanguages[0]) ? "sv" : "en")
+    const wanted = [pick].concat(Qt.locale().uiLanguages).map(l => l.slice(0, 2).toLowerCase())
+    return wanted.filter(l => l === "sv" || tongues[l])[0] || "en"
   }
+  readonly property var tongues: ({
+    ar: Arabic.LANGUAGE, de: German.LANGUAGE, en: English.LANGUAGE, es: Spanish.LANGUAGE, fr: French.LANGUAGE,
+    hi: Hindi.LANGUAGE, ja: Japanese.LANGUAGE, pt: Portuguese.LANGUAGE, zh: Chinese.LANGUAGE
+  })
+  // None for Swedish, which is what everything is written in.
+  readonly property var tongue: tongues[language] || null
+  readonly property string script: tongue && tongue.font || ""
+  readonly property bool mirrored: !!(tongue && tongue.rtl)
 
   readonly property real dpr: Screen.devicePixelRatio || 1
   readonly property real dot: Math.max(1, Math.round(height * dpr / 236)) / dpr
@@ -278,8 +297,8 @@ Rectangle {
   // A line in the language of the one who reads it. Each is worked out once.
   property var said: ({})
   function say(line) {
-    if (language === "sv" || !line) return line
-    return said[line] ?? (said[line] = English.line(line))
+    if (!tongue || !line) return line
+    return said[line] ?? (said[line] = Words.line(line, tongue))
   }
 
   // What is written on the glass: where we are, then nothing, so there is
@@ -301,10 +320,11 @@ Rectangle {
       since = t - s.jump + 3.6; left = s.jump - t
     }
     let used = 0
-    for (let i = 0; i < lines.count; i++) {
-      const line = lines.itemAt(i), words = say(text[i] || "")
-      line.say(words, Math.max(0, Math.min(since * 42 - used, left * 130 - used * .4)), t)
-      used += words.length * .8
+    for (let i = 0; i < 5; i++) {
+      const line = (script ? scripts : lines).itemAt(i)
+      line.write(say(text[i] || ""))
+      line.show(Math.max(0, Math.min(since * 42 - used, left * 130 - used * .4)), t)
+      used += line.size * .8
     }
     const on = since > 0 && left > 0 && stop.what === "planet" && !inside && since < 6
     if (on) {
@@ -745,7 +765,7 @@ Rectangle {
 
     Repeater {
       id: lines
-      model: 5
+      model: root.script ? 0 : 5
 
       ShaderEffect {
         required property int index
@@ -757,6 +777,7 @@ Rectangle {
         property real count: words.length
         property real blink: 0
         property string words: ""
+        readonly property int size: words.length
         x: 12
         y: root.h - 64 + index * 11
         z: 1800
@@ -765,10 +786,73 @@ Rectangle {
         visible: shown >= 1
         fragmentShader: "text.frag.qsb"
 
-        function say(s, n, t) {
-          if (s !== words) { words = s; letters = Qt.matrix4x4(...Universe.spell(s)) }
-          shown = Math.floor(Math.min(n, s.length))
-          blink = n < s.length && Math.floor(t * 8) % 2 ? 1 : 0
+        function write(s) { if (s !== words) { words = s; letters = Qt.matrix4x4(...Universe.spell(s)) } }
+        function show(n, t) {
+          shown = Math.floor(Math.min(n, size))
+          blink = n < size && Math.floor(t * 8) % 2 ? 1 : 0
+        }
+      }
+    }
+
+    // The same lines for a language with letters that font.png lacks. Qt sets
+    // them, since some change shape with their neighbors, once for each line.
+    FontLoader { id: face; source: root.script ? "fonts/" + root.script : "" }
+
+    Repeater {
+      id: scripts
+      model: root.script ? 5 : 0
+
+      ShaderEffect {
+        id: line
+        required property int index
+        readonly property int pitch: root.tongue.pitch
+        property color ink: index === 0 ? root.lead : index === 1 ? root.ink : Qt.tint(root.ink, Qt.rgba(root.dim.r, root.dim.g, root.dim.b, .4))
+        property size extent: Qt.size(width, height)
+        property variant words: picture
+        property real shown: 0
+        property real blink: 0
+        property real back: root.mirrored ? 1 : 0
+        // As many as if its letters were as wide as those of font.png.
+        readonly property int size: Math.ceil((set.implicitWidth + 2) / 6)
+        x: root.mirrored ? root.w - 12 - width : 12
+        y: root.h - 9 - (5 - index) * pitch
+        z: 1800
+        width: 300
+        height: pitch + 5
+        visible: shown >= 1
+        fragmentShader: "script.frag.qsb"
+
+        function write(s) { if (s !== set.text) { set.text = s; picture.scheduleUpdate() } }
+        function show(n, t) {
+          shown = Math.floor(Math.min(n, size)) * 6
+          blink = n < size && Math.floor(t * 8) % 2 ? 1 : 0
+        }
+
+        Item {
+          id: paper
+          width: line.width
+          height: line.height
+          Text {
+            id: set
+            x: root.mirrored ? paper.width - Math.ceil(implicitWidth) - 1 : 1
+            y: Math.round(root.tongue.size * 1.15) - Math.round(baselineOffset)
+            color: "white"
+            textFormat: Text.PlainText
+            renderType: Text.CurveRendering
+            font.family: face.name
+            font.pixelSize: root.tongue.size
+            font.hintingPreference: Font.PreferNoHinting
+            font.kerning: false
+          }
+        }
+        ShaderEffectSource {
+          id: picture
+          sourceItem: paper
+          hideSource: true
+          live: false
+          smooth: false
+          textureSize: Qt.size(line.width, line.height)
+          visible: false
         }
       }
     }
@@ -781,7 +865,7 @@ Rectangle {
       readonly property int gap: 13
       visible: false
       z: 1800
-      x: root.w - 14 - marks.length * gap - 12
+      x: root.mirrored ? 14 : root.w - 14 - marks.length * gap - 12
       y: root.h - 20
       width: marks.length * gap + 12
       height: 9

@@ -31,14 +31,18 @@ To remove it: `omarchy screensaver remove stjarnfard`
 
 ## Language
 
-The text on the screen is in Swedish when the system is, and otherwise in English. To choose for
-yourself, put a file named `Language.qml` in `~/.config/omarchy/screensavers/stjarnfard/`, with `"sv"`
-or `"en"` in it. Updates leave it alone.
+The text on the screen is in your system's language if it is Arabic, Chinese (simplified), English, French,
+German, Hindi, Japanese, Portuguese, Spanish or Swedish, and otherwise in English. To choose for yourself, put a
+file named `Language.qml` in `~/.config/omarchy/screensavers/stjarnfard/`, with `"ar"`, `"zh"`, `"en"`,
+`"fr"`, `"de"`, `"hi"`, `"ja"`, `"pt"`, `"es"` or `"sv"` in it. Updates leave it alone.
 
 ```qml
 import QtQml
 QtObject { property string language: "sv" }
 ```
+
+The translations were made by an AI, and no native speaker has read them yet. Corrections are very
+welcome: each language is a file in `words/`.
 
 ## What is real and what is not
 
@@ -69,9 +73,11 @@ Then `omarchy agent look screensaver stjarnfard` shows it in a window and measur
 
 Names are the Swedish ones here, whatever the language: `SOLEN` is the Sun.
 
-`universe.js` makes the places and the route, `hosts.js` holds the real systems, `en.js` turns the
-Swedish lines into English, and each kind of thing has a shader of its own.
+`universe.js` makes the places and the route, `hosts.js` holds the real systems, and each kind of thing
+has a shader of its own. All text is written in Swedish there, and `words/line.js` turns each finished
+line into the language on the screen with the help of a file such as `words/en.js`.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The fonts in `fonts/` are made from Fusion Pixel Font, Devanagari Pixel and Unixel, and are
+under the [SIL Open Font License](fonts/OFL.txt).
